@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# 运行时产物（不入库）
+*.db
+*.db-journal
+*.log
+server.log
+
+# 本地测试素材 / 临时文件
+test_img.png
+notpead.txt
+*.tmp
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 虚拟环境
+.venv/
+venv/
+env/
