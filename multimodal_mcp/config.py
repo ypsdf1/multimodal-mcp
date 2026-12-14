@@ -615,26 +615,48 @@ def list_all_providers() -> dict:
     return {"ok": True, "providers": out}
 
 
-def _sort_key(path: str):
-    """排序键：按「供应商名字」的字母序排，忽略顶层分组前缀。
+# 拼音排序：把中文名转成拼音，再和英文名放进同一条 A-Z 序列。
+# pypinyin 是可选依赖（两个启动脚本都会自动安装）；万一没装也不抛异常，
+# 退回到按原字符串 casefold 排序，服务照常启动。
+try:
+    from pypinyin import lazy_pinyin as _lazy_pinyin
 
-    path 形如「国产/deepseek」「国产/mimo/按量计费」「中国台湾/BazaarLink」
-    「芯片厂商/amd」，第一段只是分类（国产/非国产/芯片厂商/中国台湾），
-    不参与主排序，否则同名供应商会被分组拆散。
+    from functools import lru_cache
+
+    @lru_cache(maxsize=8192)
+    def _pinyin(name: str) -> str:
+        """中文转拼音并转小写，用于字母序比较。
+
+        errors="default" 让非中文部分（英文字母、数字、括号、斜杠）原样保留：
+          「七牛云」→「qiniuyun」
+          「Claude(Anthropic)」→「claude(anthropic)」
+          「上海人工智能实验室/Atria」→「shanghairengongzhinengshiyanshi/atria」
+        """
+        return "".join(_lazy_pinyin(name, errors="default")).casefold()
+except Exception:  # 依赖缺失时的兜底：不转拼音，至少不崩
+    def _pinyin(name: str) -> str:
+        return str(name or "").casefold()
+
+
+def _sort_key(path: str):
+    """排序键：按「供应商名字」的拼音字母序排，忽略顶层分组前缀。
+
+    path 形如「国产/deepseek」「国产/七牛云」「国产/mimo/按量计费」
+    「中国台湾/BazaarLink」「芯片厂商/amd」，第一段只是分类
+    （国产/非国产/芯片厂商/中国台湾），不参与主排序，否则同名供应商会被拆散。
 
     规则：
-      1) 去掉第一段分组后，剩余路径整体 casefold（转小写）比较，
-         这样 deepseek < kimi < MiniMax < mimo 是真正的 A-Z，
-         不会出现大写 M（ASCII 77）排在小写 d（100）前面这种乱序；
-      2) 英文名自动排在中文名前面（ASCII < 中文 unicode）；
-      3) 名字完全相同（如「国产/deepseek」和「非国产/deepseek」）时
-         再用完整路径 casefold 兜底，保证顺序稳定不抖动。
+      1) 去掉第一段分组，只拿供应商名字排序；
+      2) 名字统一转成拼音 + 小写后比较，中文和英文并入同一条 A-Z 序列：
+         deepseek < kimi < MiniMax < mimo，七牛云(qiniuyun) 落在 Q 段，
+         不会再出现「英文 Z 排完，中文 Q、S 又跟在后面」的乱序；
+      3) 名字拼音完全相同时，用完整路径兜底，保证顺序稳定不抖动。
     """
     p = str(path or "").strip()
     segs = [s for s in p.split("/") if s.strip()]
     # 有分组前缀就去掉（只去掉第一段），单段路径原样使用
     name = "/".join(segs[1:]) if len(segs) > 1 else p
-    return (name.casefold(), p.casefold())
+    return (_pinyin(name), _pinyin(p))
 
 
 def switch_provider(provider_path: str, apikey: str, models: list | None = None) -> dict:

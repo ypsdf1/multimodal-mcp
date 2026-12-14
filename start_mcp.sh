@@ -39,7 +39,7 @@ fi
 echo "[1/3] Python: $($PY --version 2>&1)"
 
 # ---------- 2) 检测/安装依赖（全局环境） ----------
-echo "[2/3] 检测依赖（mcp / requests / uvicorn）..."
+echo "[2/3] 检测依赖（mcp / requests / uvicorn / pypinyin）..."
 
 # pip 本身都没有的情况（如 Ubuntu 裸环境只装了 python3）→ 先自动装 pip
 if ! "$PY" -m pip --version >/dev/null 2>&1; then
@@ -58,28 +58,28 @@ if ! "$PY" -m pip --version >/dev/null 2>&1; then
     echo "      pip 安装完成: $("$PY" -m pip --version 2>&1 | head -1)"
 fi
 
-if "$PY" -c "import mcp, requests, uvicorn" >/dev/null 2>&1; then
+if "$PY" -c "import mcp, requests, uvicorn, pypinyin" >/dev/null 2>&1; then
     echo "      依赖齐全，跳过安装"
 else
     echo "      缺少依赖，自动安装到全局环境..."
     # Ubuntu 24.04+ 全局 pip 受 PEP 668 保护；Debian 预装的包（如 typing_extensions）
     # 没有 RECORD 文件，pip 想升级会报 "Cannot uninstall ... RECORD file not found"。
     # 依次尝试：普通安装 → --break-system-packages → 加 --ignore-installed（跳过卸载冲突）→ 清华镜像兜底
-    if ! "$PY" -m pip install --quiet "mcp[cli]" requests uvicorn 2>/dev/null; then
-        if ! "$PY" -m pip install --quiet --break-system-packages "mcp[cli]" requests uvicorn 2>/dev/null; then
-            if ! "$PY" -m pip install --quiet --break-system-packages --ignore-installed "mcp[cli]" requests uvicorn 2>/dev/null; then
+    if ! "$PY" -m pip install --quiet "mcp[cli]" requests uvicorn pypinyin 2>/dev/null; then
+        if ! "$PY" -m pip install --quiet --break-system-packages "mcp[cli]" requests uvicorn pypinyin 2>/dev/null; then
+            if ! "$PY" -m pip install --quiet --break-system-packages --ignore-installed "mcp[cli]" requests uvicorn pypinyin 2>/dev/null; then
                 echo "      默认源失败，切换清华镜像 + ignore-installed 重试..."
-                "$PY" -m pip install --quiet --break-system-packages --ignore-installed "mcp[cli]" requests uvicorn \
+                "$PY" -m pip install --quiet --break-system-packages --ignore-installed "mcp[cli]" requests uvicorn pypinyin \
                     -i https://pypi.tuna.tsinghua.edu.cn/simple || {
                     echo "[错误] 依赖安装失败，请检查网络后手动执行："
-                    echo "  $PY -m pip install --break-system-packages --ignore-installed 'mcp[cli]' requests uvicorn"
+                    echo "  $PY -m pip install --break-system-packages --ignore-installed 'mcp[cli]' requests uvicorn pypinyin"
                     exit 1
                 }
             fi
         fi
     fi
     # 复查
-    if ! "$PY" -c "import mcp, requests, uvicorn" >/dev/null 2>&1; then
+    if ! "$PY" -c "import mcp, requests, uvicorn, pypinyin" >/dev/null 2>&1; then
         echo "[错误] 安装后仍无法导入依赖，请手动排查"
         exit 1
     fi

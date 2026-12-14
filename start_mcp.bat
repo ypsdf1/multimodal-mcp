@@ -9,7 +9,7 @@ rem      start_mcp.bat --port 8899
 rem
 rem  What it does:
 rem    1. Find Python 3 (python / py launcher)
-rem    2. Check required libs (mcp, requests, uvicorn)
+rem    2. Check required libs (mcp, requests, uvicorn, pypinyin)
 rem    3. Auto pip-install anything missing (with mirrors fallback)
 rem    4. Start the MCP server
 rem
@@ -40,27 +40,27 @@ exit /b %errorlevel%
 
 :deps
 rem ---------- 2) Check required libs ----------
-echo [1/3] 检测运行环境（Python 3 + mcp/requests/uvicorn）...
-%PYCMD% -c "import mcp, requests, uvicorn" >nul 2>nul
+echo [1/3] 检测运行环境（Python 3 + mcp/requests/uvicorn/pypinyin）...
+%PYCMD% -c "import mcp, requests, uvicorn, pypinyin" >nul 2>nul
 if %errorlevel%==0 goto :start
 
 rem ---------- 3) Auto-install missing libs ----------
 echo [2/3] 缺少依赖，自动安装中...
-%PYCMD% -m pip install "mcp[cli]" requests uvicorn --quiet
+%PYCMD% -m pip install "mcp[cli]" requests uvicorn pypinyin --quiet
 if %errorlevel%==0 goto :verify
 
 echo [重试] 默认源安装失败，切换清华镜像重试...
-%PYCMD% -m pip install "mcp[cli]" requests uvicorn -i https://pypi.tuna.tsinghua.edu.cn/simple --quiet
+%PYCMD% -m pip install "mcp[cli]" requests uvicorn pypinyin -i https://pypi.tuna.tsinghua.edu.cn/simple --quiet
 if %errorlevel%==0 goto :verify
 
 echo [错误] 依赖安装失败，请检查网络后手动执行：
-echo   %PYCMD% -m pip install "mcp[cli]" requests uvicorn
+echo   %PYCMD% -m pip install "mcp[cli]" requests uvicorn pypinyin
 pause
 exit /b 1
 
 :verify
 echo [验证] 复查依赖...
-%PYCMD% -c "import mcp, requests, uvicorn" >nul 2>nul
+%PYCMD% -c "import mcp, requests, uvicorn, pypinyin" >nul 2>nul
 if %errorlevel%==0 goto :start
 echo [错误] 安装后仍无法导入依赖，请手动排查
 pause
