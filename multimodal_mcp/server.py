@@ -335,6 +335,14 @@ function errMsg(d){
   }
   return '未知错误';
 }
+// 时间戳 → 本地时区（北京时间 UTC+8）的 "YYYY-MM-DD HH:MM" 显示。
+// 不能用 toISOString()——那是 UTC+0 世界时间，会显示成差 8 小时的假时间。
+function fmtTime(ts){
+  const d = new Date(ts * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate())
+       + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
 async function load(){
   const r = await fetch(apiPath('/api/admin/keys')); const d = await r.json();
   if(!d.ok){ alert('加载 key 列表失败: ' + errMsg(d)); return; }
@@ -346,7 +354,7 @@ function renderMcp(keys){
   for(const k of keys){
     const tr=document.createElement('tr');
     const d=new Date(k.created_at*1000);
-    tr.innerHTML = `<td>${k.key_id}</td><td><code>${k.prefix}</code></td><td>${k.label||'-'}</td><td>${d.toISOString().slice(0,16).replace('T',' ')}</td>
+    tr.innerHTML = `<td>${k.key_id}</td><td><code>${k.prefix}</code></td><td>${k.label||'-'}</td><td>${fmtTime(k.created_at)}</td>
       <td><button class="btn btn-danger" onclick="delKey(${k.key_id},'${k.prefix}')">删除</button></td>`;
     tb.appendChild(tr);
   }
@@ -758,7 +766,7 @@ function renderSnapshots(snaps){
     const tr=document.createElement('tr');
     const d=new Date(s.created_at*1000);
     const kind = s.disabled_kind==='builtin'?'内置':'自定义';
-    tr.innerHTML = `<td>${s.id}</td><td>${kind}</td><td>${s.reason||'-'}</td><td>${d.toISOString().slice(0,16).replace('T',' ')}</td>
+    tr.innerHTML = `<td>${s.id}</td><td>${kind}</td><td>${s.reason||'-'}</td><td>${fmtTime(s.created_at)}</td>
       <td><button class="btn" onclick="restoreSnap(${s.id})">撤销还原</button>
           <button class="btn btn-danger" onclick="delSnap(${s.id})">丢弃</button></td>`;
     tb.appendChild(tr);
@@ -1007,10 +1015,12 @@ document.getElementById('b-supplier').addEventListener('change', function(){
 
     async def api_admin_models_all_providers(request: Request):
         """GET /api/admin/models/all-providers → 列出 供应商.json 里的全部供应商。
-        返回按字母排序的完整列表（当前在用的置顶由前端处理）。"""
+        返回按完整路径 A-Z 排序的列表（当前在用的置顶由前端处理）。"""
         result = config.list_all_providers()
         if result["ok"]:
-            result["providers"].sort(key=lambda p: config._sort_key(p["name"]))
+            # 按完整路径排序（不是按最后一段名字），保证「国产/mimo/...」和「国产/中国电信/...」
+            # 这种同前缀的路径按字母顺序连贯排列，不会出现 z 开头夹在 m 前面的乱序
+            result["providers"].sort(key=lambda p: config._sort_key(p["path"]))
         return JSONResponse(result, status_code=200 if result["ok"] else 400)
 
     async def api_admin_models_verify_path(request: Request):

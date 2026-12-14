@@ -26,6 +26,16 @@ python -m multimodal_mcp.server --transport streamable-http --host 0.0.0.0 --por
 python -m multimodal_mcp.server --transport stdio
 ```
 
+### 开箱即用启动脚本（自动检测 + 自动装环境）
+
+| 平台 | 脚本 | 说明 |
+|------|------|------|
+| Windows | `start_mcp.bat` | 双击运行；自动找 Python 3，缺依赖自动 pip 安装（默认源失败切清华镜像） |
+| Linux / WSL / macOS | `./start_mcp.sh` | 自动创建 `.venv` 虚拟环境（缺 python3-venv 会先 apt 安装），再装依赖后启动 |
+
+两个脚本都会先检测环境，检测不通过**不会崩**，自动安装缺失的依赖后再启动，做到开箱即用。
+
+
 ### 配置模型
 
 编辑 `models.json`（模板已脱敏，apikey/baseurl 为空）：
