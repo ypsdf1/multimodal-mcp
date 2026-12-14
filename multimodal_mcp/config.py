@@ -615,12 +615,26 @@ def list_all_providers() -> dict:
     return {"ok": True, "providers": out}
 
 
-def _sort_key(name: str):
-    """排序键：英文字母开头排前（a-z 顺序），中文/其它排后（按 unicode）。"""
-    n = (name or "").strip()
-    if n and n[0].isascii() and n[0].isalpha():
-        return (0, n.lower())
-    return (1, n)
+def _sort_key(path: str):
+    """排序键：按「供应商名字」的字母序排，忽略顶层分组前缀。
+
+    path 形如「国产/deepseek」「国产/mimo/按量计费」「中国台湾/BazaarLink」
+    「芯片厂商/amd」，第一段只是分类（国产/非国产/芯片厂商/中国台湾），
+    不参与主排序，否则同名供应商会被分组拆散。
+
+    规则：
+      1) 去掉第一段分组后，剩余路径整体 casefold（转小写）比较，
+         这样 deepseek < kimi < MiniMax < mimo 是真正的 A-Z，
+         不会出现大写 M（ASCII 77）排在小写 d（100）前面这种乱序；
+      2) 英文名自动排在中文名前面（ASCII < 中文 unicode）；
+      3) 名字完全相同（如「国产/deepseek」和「非国产/deepseek」）时
+         再用完整路径 casefold 兜底，保证顺序稳定不抖动。
+    """
+    p = str(path or "").strip()
+    segs = [s for s in p.split("/") if s.strip()]
+    # 有分组前缀就去掉（只去掉第一段），单段路径原样使用
+    name = "/".join(segs[1:]) if len(segs) > 1 else p
+    return (name.casefold(), p.casefold())
 
 
 def switch_provider(provider_path: str, apikey: str, models: list | None = None) -> dict:
