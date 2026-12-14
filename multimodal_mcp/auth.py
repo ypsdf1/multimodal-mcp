@@ -215,14 +215,20 @@ def delete_key(prefix_or_id: str, pool: str = POOL_MCP) -> bool:
 
 
 def list_keys(pool: str = POOL_MCP) -> list[dict]:
+    """列出指定池的 key。
+
+    除了数据库真实 key_id（内部删除用），额外返回 pos = 位置序号（1、2、3…）。
+    pos 是「按创建顺序连续编号」，所以删掉中间一把后剩下的会往前补位，
+    新建的 key 也会填回空出来的位置号，面板上不会出现 #8、#9 这种跳号。
+    """
     conn = _db()
     table = _pool_table(pool)
     rows = conn.execute(
         f"SELECT key_id, prefix, label, created_at FROM {table} ORDER BY key_id"
     ).fetchall()
     return [
-        {"key_id": r[0], "prefix": r[1], "label": r[2], "created_at": r[3]}
-        for r in rows
+        {"pos": i + 1, "key_id": r[0], "prefix": r[1], "label": r[2], "created_at": r[3]}
+        for i, r in enumerate(rows)
     ]
 
 

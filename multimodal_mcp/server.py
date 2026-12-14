@@ -351,13 +351,15 @@ async function load(){
 function renderMcp(keys){
   document.getElementById('cnt-mcp').textContent = keys.length + ' / 10';
   const tb = document.getElementById('tbody-mcp'); tb.innerHTML='';
-  for(const k of keys){
+  // # 列用后端给的 pos（位置序号 1、2、3…连续编号）：删掉中间一把后剩下的自动往前补位，
+  // 新建的 key 也会填回空出来的位置号，不会出现 #8、#9 这种跳号。
+  // 删除按钮仍传真实 key_id（数据库内部主键），功能不受影响。
+  keys.forEach(k => {
     const tr=document.createElement('tr');
-    const d=new Date(k.created_at*1000);
-    tr.innerHTML = `<td>${k.key_id}</td><td><code>${k.prefix}</code></td><td>${k.label||'-'}</td><td>${fmtTime(k.created_at)}</td>
+    tr.innerHTML = `<td>${k.pos}</td><td><code>${k.prefix}</code></td><td>${k.label||'-'}</td><td>${fmtTime(k.created_at)}</td>
       <td><button class="btn btn-danger" onclick="delKey(${k.key_id},'${k.prefix}')">删除</button></td>`;
     tb.appendChild(tr);
-  }
+  });
 }
 async function addKey(){
   const label = prompt('MCP key 备注（可选）','') ?? '';
